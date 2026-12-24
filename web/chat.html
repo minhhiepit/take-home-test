@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lê Minh Hiệp</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    .header {
+      text-align: center;
+    }
+
+    .header h1,
+    .header p {
+      margin: 10px 0;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #fff;
+      color: #111;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 600;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    #bot-btn {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: 56px;
+      height: 56px;
+      border: 0;
+      border-radius: 50%;
+      background: #10b981;
+      color: #fff;
+      font-size: 26px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    }
+
+    #bot-btn:hover {
+      background: #059669;
+    }
+
+    #panel {
+      position: fixed;
+      right: 24px;
+      bottom: 92px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      height: 460px;
+      max-height: calc(100vh - 120px);
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .2);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #panel.open {
+      display: flex;
+    }
+
+    #panel header {
+      background: #10b981;
+      color: #fff;
+      padding: 12px 14px;
+      font-weight: 600;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f9fafb;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: .92rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #10b981;
+      color: #fff;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+    }
+
+    .msg.err {
+      align-self: flex-start;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    .msg a {
+      color: #047857;
+      word-break: break-all;
+    }
+
+    form {
+      display: flex;
+      gap: 6px;
+      padding: 10px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    input {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: .92rem;
+    }
+
+    form button {
+      padding: 0 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #10b981;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    form button:disabled,
+    input:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="header">
+    <h1>Take Home Test</h1>
+    <p>Lê Minh Hiệp</p>
+    <p>leminhhiep.co@gmail.com</p>
+  </div>
+
+
+  <button id="bot-btn" aria-label="Open Chat">Bot</button>
+
+  <section id="panel" aria-label="Chat">
+    <header>OptiBot</header>
+    <div id="messages"></div>
+    <form id="form" autocomplete="off">
+      <input id="q" type="text" maxlength="500" placeholder="Ask..." required>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <script>
+    const btn = document.getElementById("bot-btn");
+    const panel = document.getElementById("panel");
+    const messages = document.getElementById("messages");
+    const form = document.getElementById("form");
+    const input = document.getElementById("q");
+    const send = document.getElementById("send");
+
+    async function getReply(question) {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data.answer;
+    }
+
+    function addMessage(text, cls) {
+      const div = document.createElement("div");
+      div.className = "msg " + cls;
+      for (const part of text.split(/(https?:\/\/[^\s)]+)/g)) {
+        if (/^https?:\/\//.test(part)) {
+          const a = document.createElement("a");
+          a.href = part; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = part;
+          div.appendChild(a);
+        } else {
+          div.appendChild(document.createTextNode(part));
+        }
+      }
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    btn.addEventListener("click", () => {
+      panel.classList.toggle("open");
+      if (panel.classList.contains("open")) {
+        if (!messages.children.length) addMessage("Hello, I'm OptiBot. What would you like to ask?", "bot");
+        input.focus();
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = input.value.trim();
+      if (!question) return;
+      addMessage(question, "user");
+      input.value = "";
+      input.disabled = send.disabled = true;
+      const thinking = addMessage("Responding...", "bot");
+      try {
+        const answer = await getReply(question);
+        thinking.remove();
+        addMessage(answer, "bot");
+      } catch (err) {
+        thinking.remove();
+        addMessage("Unable to retrieve a response. Please start the server (web/server.py) and open the page at http://127.0.0.1:8000.", "err");
+      } finally {
+        input.disabled = send.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+
+</html>
