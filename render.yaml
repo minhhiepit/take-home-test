@@ -1,0 +1,16 @@
+services:
+  - type: cron
+    name: kb-daily-sync
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: starter
+    schedule: "0 2 * * *"
+    envVars:
+      - key: API_KEY
+        sync: false
+      - key: FILE_SEARCH_STORE_NAME
+        sync: false
+      - key: MAX_ARTICLES
+        value: "50"
+

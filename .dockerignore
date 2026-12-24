@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.sample
+.venv/
+venv/
+.git/
+.github/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+scripts/
+web/
+assets/
+data/
+README.md
